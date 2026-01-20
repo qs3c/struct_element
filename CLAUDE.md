@@ -138,3 +138,32 @@ Visible when a struct is selected:
   ]
 }
 ```
+
+## Cross-Device Development Workflow
+
+This project uses `progress.md` to track development progress across multiple devices.
+
+### Commands
+
+| User Says | Action |
+|-----------|--------|
+| "推送" / "sync" / "push" | Update `progress.md`, commit all changes, push to GitHub |
+| "继续开发" / "读取进度" | Read `progress.md` to understand previous progress |
+
+### Sync Command Behavior
+
+When user says "推送", "sync", or "push":
+1. Update `progress.md` with latest changes and decisions
+2. `git add -A`
+3. `git commit` with descriptive message
+4. `git push`
+
+### On Another Device
+
+1. User runs `git pull` first
+2. User tells Claude Code "继续开发" or similar
+3. Read `progress.md` to understand context and continue work
+
+### GitHub Repository
+
+https://github.com/qs3c/struct_element.git
