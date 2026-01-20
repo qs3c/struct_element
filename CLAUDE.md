@@ -1,169 +1,169 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+此文件为 Claude Code (claude.ai/code) 提供项目开发指导。
 
-## Build Commands
+## 构建命令
 
 ```bash
-npm run dev      # Start Vite dev server
-npm run build    # TypeScript check + production build
-npm run lint     # Run ESLint (config file missing, can be ignored)
-npm run preview  # Preview production build
+npm run dev      # 启动 Vite 开发服务器
+npm run build    # TypeScript 检查 + 生产构建
+npm run lint     # 运行 ESLint（配置文件缺失，可忽略）
+npm run preview  # 预览生产构建
 ```
 
-No test framework is currently configured.
+目前未配置测试框架。
 
-## Architecture
+## 架构设计
 
-This is a code structure visualization tool built on top of Excalidraw. It uses a **three-layer composited architecture**:
+这是一个基于 Excalidraw 的代码结构可视化工具，采用**三层复合架构**：
 
-1. **Excalidraw Canvas** (base): Official Excalidraw drawing application
-2. **Struct Box Overlay** (middle): React components positioned absolutely over the canvas
-3. **Animation Canvas** (top, z-index: 1): HTML5 Canvas for flowing line animations
+1. **Excalidraw 画布层**（底层）：官方 Excalidraw 绘图应用
+2. **结构体叠加层**（中层）：使用绝对定位的 React 组件
+3. **动画 Canvas 层**（顶层，z-index: 1）：用于流动连线动画的 HTML5 Canvas
 
-### Key Pattern: Custom Elements via customData
+### 核心模式：通过 customData 实现自定义元素
 
-Struct boxes are standard Excalidraw `rectangle` elements with metadata stored in `customData`:
-- Elements are identified by `customData.type === 'struct-box'`
-- Metadata includes: name, fields, methods, description, descriptionTitle, currentView, fontSize, color
-- **Important**: The underlying rectangle is transparent (`strokeColor: 'transparent'`, `backgroundColor: 'transparent'`) - all visuals come from the overlay component
-- Initial size: 280px × 200px
+结构体容器是标准的 Excalidraw `rectangle` 元素，元数据存储在 `customData` 中：
+- 通过 `customData.type === 'struct-box'` 识别元素
+- 元数据包含：name, fields, methods, description, descriptionTitle, currentView, fontSize, color
+- **重要**：底层矩形是透明的（`strokeColor: 'transparent'`, `backgroundColor: 'transparent'`）- 所有视觉效果来自叠加组件
+- 初始尺寸：280px × 200px
 
-### Position Synchronization
+### 位置同步
 
-All coordinates transform through `calculateElementPosition()` in `utils/position.ts`:
-- Converts Excalidraw canvas coordinates to screen coordinates
-- Accounts for zoom level and scroll position
-- Struct boxes use absolute positioning with base `pointerEvents: none`
-- Interactive regions selectively enable `pointerEvents: auto` when selected
+所有坐标通过 `utils/position.ts` 中的 `calculateElementPosition()` 进行转换：
+- 将 Excalidraw 画布坐标转换为屏幕坐标
+- 考虑缩放级别和滚动位置
+- 结构体容器使用绝对定位，基础 `pointerEvents: none`
+- 交互区域在选中时选择性启用 `pointerEvents: auto`
 
-### State Flow
+### 状态流
 
-No external state library. Changes flow:
-1. User action → `setState`
-2. `excalidrawAPI.updateScene()` updates canvas
-3. Excalidraw `onChange` handler syncs back to React layer
+无外部状态库。变更流程：
+1. 用户操作 → `setState`
+2. `excalidrawAPI.updateScene()` 更新画布
+3. Excalidraw `onChange` 处理器同步回 React 层
 
-### Event Handling Strategy
+### 事件处理策略
 
-- Base overlay layer has `pointerEvents: none` to let events pass to Excalidraw
-- Interactive regions (header, content when selected) toggle `pointerEvents: auto`
-- Drag handlers use global `document` event listeners to track mouse outside canvas
-- Drag delta is scaled by zoom factor for consistent movement
-- In connect mode, clicking header always triggers `onSelect()` regardless of selection state
+- 基础叠加层设置 `pointerEvents: none` 让事件穿透到 Excalidraw
+- 交互区域（标题栏、选中时的内容区）切换 `pointerEvents: auto`
+- 拖拽处理使用全局 `document` 事件监听器跟踪画布外的鼠标
+- 拖拽增量按缩放因子缩放以保持一致的移动
+- 连线模式下，点击标题栏始终触发 `onSelect()`，无论选中状态
 
-### Connection System
+### 连线系统
 
-Press `C` key or click "Connect" button to enter connect mode:
-1. Click first struct box (shows "起点" label)
-2. Click second struct box
-3. Connection created, automatically exits connect mode
+按 `C` 键或点击"Connect"按钮进入连线模式：
+1. 点击第一个结构体（显示"起点"标签）
+2. 点击第二个结构体
+3. 连线创建完成，自动退出连线模式
 
-Press `Escape` to cancel connect mode. Connections stored in component state, rendered by `FlowingLines.tsx` using Canvas API.
+按 `Escape` 取消连线模式。连线存储在组件状态中，由 `FlowingLines.tsx` 使用 Canvas API 渲染。
 
-### Animation
+### 动画
 
-`useAnimation.ts` hook manages `requestAnimationFrame` loop:
-- Three line styles: straight, curve (quadratic Bezier), orthogonal (right-angle)
-- Features: dashed flowing lines, animated dot with gradient, directional arrows
-- Only runs when connections exist
-- Clears canvas when disabled (fixes "static line" issue after clearing)
+`useAnimation.ts` hook 管理 `requestAnimationFrame` 循环：
+- 三种线条样式：直线、曲线（二次贝塞尔）、正交（直角）
+- 特性：流动虚线、带渐变的动画圆点、方向箭头
+- 仅在存在连线时运行
+- 禁用时清除画布（修复清除后"静态线条"问题）
 
-## Keyboard Shortcuts
+## 键盘快捷键
 
-| Key | Action |
-|-----|--------|
-| `C` | Toggle connect mode |
-| `Escape` | Exit connect mode |
+| 按键 | 功能 |
+|------|------|
+| `C` | 切换连线模式 |
+| `Escape` | 退出连线模式 |
 
-## Key Files
+## 关键文件
 
-| File | Purpose |
-|------|---------|
-| `components/ExcalidrawWrapper.tsx` | Main orchestration, toolbar, state management, import/export |
-| `components/StructBox/StructBoxContainer.tsx` | Struct container with view switching, drag handling, color config |
-| `components/PropertiesPanel.tsx` | Left sidebar: color, font size, line style, info display |
-| `components/StructBox/FieldsView.tsx` | Fields list view with expand/collapse, editable |
-| `components/StructBox/MethodsView.tsx` | Methods list view with expand/collapse, editable |
-| `components/StructBox/DescriptionView.tsx` | Description/info view, editable title and content |
-| `hooks/useExcalidrawSync.ts` | Syncs Excalidraw state to React, RAF throttled, import functionality |
-| `hooks/useAnimation.ts` | Canvas animation loop for flowing lines |
-| `utils/position.ts` | Viewport coordinate transformations |
-| `types/index.ts` | TypeScript definitions, `createDefaultStructBox()` helper |
+| 文件 | 用途 |
+|------|------|
+| `components/ExcalidrawWrapper.tsx` | 主编排组件、工具栏、状态管理、导入/导出 |
+| `components/StructBox/StructBoxContainer.tsx` | 结构体容器，视图切换、拖拽处理、颜色配置 |
+| `components/PropertiesPanel.tsx` | 左侧边栏：颜色、字号、线条样式、信息显示 |
+| `components/StructBox/FieldsView.tsx` | 字段列表视图，支持展开/折叠、可编辑 |
+| `components/StructBox/MethodsView.tsx` | 方法列表视图，支持展开/折叠、可编辑 |
+| `components/StructBox/DescriptionView.tsx` | 描述/信息视图，标题和内容可编辑 |
+| `hooks/useExcalidrawSync.ts` | 同步 Excalidraw 状态到 React，RAF 节流，导入功能 |
+| `hooks/useAnimation.ts` | 流动连线的 Canvas 动画循环 |
+| `utils/position.ts` | 视口坐标转换 |
+| `types/index.ts` | TypeScript 类型定义，`createDefaultStructBox()` 辅助函数 |
 
-## Toolbar Buttons
+## 工具栏按钮
 
-- **Import**: Load JSON file with struct definitions and connections
-- **Add Struct**: Create new struct box at viewport center
-- **Connect [C]**: Toggle connect mode for creating lines between structs
-- **Clear Lines**: Remove all connections (only visible when connections exist)
-- **Clear All**: Remove all structs and connections (with confirmation)
+- **Import**：加载包含结构体定义和连线的 JSON 文件
+- **Add Struct**：在视口中心创建新结构体
+- **Connect [C]**：切换连线模式，用于在结构体之间创建连线
+- **Clear Lines**：删除所有连线（仅在存在连线时可见）
+- **Clear All**：删除所有结构体和连线（需确认）
 
-## Properties Panel (Left Side)
+## 属性面板（左侧）
 
-Visible when a struct is selected:
-- **Color**: 6 preset colors + custom hex color input
-- **Font Size**: S/M/L options
-- **Line Style**: Straight, Curve, Orthogonal
-- **Info**: Shows description preview and field/method counts
+选中结构体后可见：
+- **Color**：6 种预设颜色 + 自定义十六进制颜色输入
+- **Font Size**：S/M/L 选项
+- **Line Style**：直线、曲线、正交
+- **Info**：显示描述预览和字段/方法数量
 
-## Technical Notes
+## 技术说明
 
-- **Color System**: 6 presets (blue, green, black, orange, red, gray) + custom hex colors with auto-generated light/gradient variants via `getColorConfig()`
-- **Font Sizes**: Three levels (s/m/l) via CSS classes `.font-size-s`, `.font-size-m`, `.font-size-l`
-- **View Cycling**: Fixed array `['description', 'fields', 'methods']`
-- **Metadata Updates**: Shallow merge with spread operator (no deep merge)
-- **Vite Config**: Sets `process.env.IS_PREACT = 'false'` for Excalidraw compatibility
-- **Content Overflow**: Long method signatures are left-aligned with right-side truncation via `overflow: hidden` and `white-space: nowrap` on `.item-signature`
+- **颜色系统**：6 种预设（blue, green, black, orange, red, gray）+ 自定义十六进制颜色，通过 `getColorConfig()` 自动生成浅色/渐变变体
+- **字号**：三个级别（s/m/l），通过 CSS 类 `.font-size-s`, `.font-size-m`, `.font-size-l`
+- **视图循环**：固定数组 `['description', 'fields', 'methods']`
+- **元数据更新**：使用展开运算符浅合并（无深度合并）
+- **Vite 配置**：设置 `process.env.IS_PREACT = 'false'` 以兼容 Excalidraw
+- **内容溢出**：长方法签名左对齐，右侧截断，通过 `.item-signature` 的 `overflow: hidden` 和 `white-space: nowrap` 实现
 
-## Import JSON Format
+## 导入 JSON 格式
 
 ```json
 {
   "structs": [
     {
-      "name": "StructName",
+      "name": "结构体名称",
       "fields": [
-        { "name": "fieldName", "type": "string", "description": "..." }
+        { "name": "字段名", "type": "string", "description": "..." }
       ],
       "methods": [
-        { "name": "methodName", "params": "arg: type", "returnType": "void", "description": "..." }
+        { "name": "方法名", "params": "arg: type", "returnType": "void", "description": "..." }
       ],
       "description": "...",
-      "descriptionTitle": "Overview"
+      "descriptionTitle": "概述"
     }
   ],
   "connections": [
-    { "from": "StructA", "to": "StructB" }
+    { "from": "结构体A", "to": "结构体B" }
   ]
 }
 ```
 
-## Cross-Device Development Workflow
+## 跨设备开发工作流
 
-This project uses `progress.md` to track development progress across multiple devices.
+本项目使用 `progress.md` 在多台设备间同步开发进度。
 
-### Commands
+### 命令
 
-| User Says | Action |
-|-----------|--------|
-| "推送" / "sync" / "push" | Update `progress.md`, commit all changes, push to GitHub |
-| "继续开发" / "读取进度" | Read `progress.md` to understand previous progress |
+| 用户说 | 操作 |
+|--------|------|
+| "推送" / "sync" / "push" | 更新 `progress.md`，提交所有更改，推送到 GitHub |
+| "继续开发" / "读取进度" | 读取 `progress.md` 了解之前的进度 |
 
-### Sync Command Behavior
+### Sync 命令行为
 
-When user says "推送", "sync", or "push":
-1. Update `progress.md` with latest changes and decisions
+当用户说"推送"、"sync"或"push"时：
+1. 更新 `progress.md` 记录最新更改和决策
 2. `git add -A`
-3. `git commit` with descriptive message
+3. `git commit` 并附描述性消息
 4. `git push`
 
-### On Another Device
+### 在另一台设备上
 
-1. User runs `git pull` first
-2. User tells Claude Code "继续开发" or similar
-3. Read `progress.md` to understand context and continue work
+1. 用户先运行 `git pull`
+2. 用户告诉 Claude Code "继续开发"或类似指令
+3. 读取 `progress.md` 了解上下文并继续工作
 
-### GitHub Repository
+### GitHub 仓库
 
 https://github.com/qs3c/struct_element.git
